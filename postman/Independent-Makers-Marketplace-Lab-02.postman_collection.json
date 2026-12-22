@@ -1,0 +1,191 @@
+{
+  "info": {
+    "_postman_id": "c046b2f9-9177-4728-8c5f-bd8d0742cce4",
+    "name": "Independent Makers Marketplace - Lab 02",
+    "description": "SellerProfile and Product API requests for SST Spring Boot Lab 02. Run the sample create requests first; they save profileId and productId collection variables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "profileId",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Seller profiles",
+      "item": [
+        {
+          "name": "Create Clay Studio (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('profileId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shopName\": \"Clay Studio\",\n  \"contactEmail\": \"clay@example.test\",\n  \"shopDescription\": \"Makes ceramic kitchenware\",\n  \"makerCategoryTags\": [\"ceramics\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/profiles"
+          }
+        },
+        {
+          "name": "List seller profiles (200)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/profiles" }
+        },
+        {
+          "name": "Find seller profile by ID (200)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/profiles/{{profileId}}" }
+        },
+        {
+          "name": "Replace seller profile (200)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shopName\": \"Clay Studio Updated\",\n  \"contactEmail\": \"clay@example.test\",\n  \"shopDescription\": \"Makes ceramic kitchenware and serving pieces\",\n  \"makerCategoryTags\": [\"ceramics\", \"kitchenware\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/profiles/{{profileId}}"
+          }
+        },
+        {
+          "name": "Patch seller profile (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"shopDescription\": \"Makes handmade ceramic kitchenware\"\n}" },
+            "url": "{{baseUrl}}/api/profiles/{{profileId}}"
+          }
+        },
+        {
+          "name": "Search seller profiles by tag (200)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/profiles/search?tag=CERAMICS" }
+        },
+        {
+          "name": "Invalid seller profile (400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"shopName\": \"\",\n  \"contactEmail\": \"not-an-email\",\n  \"shopDescription\": \"\",\n  \"makerCategoryTags\": [\"\"]\n}" },
+            "url": "{{baseUrl}}/api/profiles"
+          }
+        },
+        {
+          "name": "Duplicate contact email, ignoring case (409)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"shopName\": \"Duplicate Clay Studio\",\n  \"contactEmail\": \"CLAY@EXAMPLE.TEST\",\n  \"shopDescription\": \"Duplicate\",\n  \"makerCategoryTags\": [\"ceramics\"]\n}" },
+            "url": "{{baseUrl}}/api/profiles"
+          }
+        },
+        {
+          "name": "Unknown seller profile (404)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/profiles/999999" }
+        }
+      ]
+    },
+    {
+      "name": "Product listings",
+      "item": [
+        {
+          "name": "Create Glazed tea mug (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('productId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productName\": \"Glazed tea mug\",\n  \"description\": \"Handmade blue stoneware mug\",\n  \"categoryTags\": [\"drinkware\"],\n  \"ownerId\": {{profileId}}\n}"
+            },
+            "url": "{{baseUrl}}/api/listings"
+          }
+        },
+        {
+          "name": "List product listings (200)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/listings" }
+        },
+        {
+          "name": "Find product listing by ID (200)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/listings/{{productId}}" }
+        },
+        {
+          "name": "Replace product listing (200)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productName\": \"Glazed tea mug\",\n  \"description\": \"Handmade blue stoneware tea mug\",\n  \"categoryTags\": [\"drinkware\"],\n  \"ownerId\": {{profileId}}\n}"
+            },
+            "url": "{{baseUrl}}/api/listings/{{productId}}"
+          }
+        },
+        {
+          "name": "Patch product listing (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"description\": \"Handmade blue stoneware tea mug with a glazed finish\"\n}" },
+            "url": "{{baseUrl}}/api/listings/{{productId}}"
+          }
+        },
+        {
+          "name": "Search listings by tag (200)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/listings/search?tag=DRINKWARE" }
+        },
+        {
+          "name": "Find listings by existing owner (200)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/listings/by-owner/{{profileId}}" }
+        },
+        {
+          "name": "Create product with unknown owner (404)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"productName\": \"Unknown owner mug\",\n  \"description\": \"Should be rejected\",\n  \"categoryTags\": [\"drinkware\"],\n  \"ownerId\": 999999\n}" },
+            "url": "{{baseUrl}}/api/listings"
+          }
+        },
+        {
+          "name": "Find listings by unknown owner (404)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/listings/by-owner/999999" }
+        },
+        {
+          "name": "Unknown product listing (404)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/listings/999999" }
+        }
+      ]
+    }
+  ]
+}
