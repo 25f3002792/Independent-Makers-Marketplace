@@ -1,10 +1,8 @@
 package edu.sst.independentmakersmarketplace;
 
 import edu.sst.independentmakersmarketplace.dto.ProductCreateRequest;
-import edu.sst.independentmakersmarketplace.dto.ProductPatchRequest;
 import edu.sst.independentmakersmarketplace.dto.ProductReplaceRequest;
 import edu.sst.independentmakersmarketplace.dto.SellerProfileCreateRequest;
-import edu.sst.independentmakersmarketplace.dto.SellerProfilePatchRequest;
 import edu.sst.independentmakersmarketplace.dto.SellerProfileReplaceRequest;
 import edu.sst.independentmakersmarketplace.repository.ProductRepository;
 import edu.sst.independentmakersmarketplace.repository.SellerProfileRepository;
@@ -19,7 +17,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-import java.util.Set;
+import java.util.List;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -59,10 +57,17 @@ class Lab02ApiIntegrationTests {
 
 		mockMvc.perform(get("/api/profiles"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.length()").value(1));
+				.andExpect(jsonPath("$.content.length()").value(1))
+				.andExpect(jsonPath("$.page").value(0))
+				.andExpect(jsonPath("$.size").value(10))
+				.andExpect(jsonPath("$.totalElements").value(1))
+				.andExpect(jsonPath("$.totalPages").value(1))
+				.andExpect(jsonPath("$.first").value(true))
+				.andExpect(jsonPath("$.last").value(true));
 		mockMvc.perform(get("/api/listings"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.length()").value(1));
+				.andExpect(jsonPath("$.content.length()").value(1))
+				.andExpect(jsonPath("$.totalElements").value(1));
 
 		mockMvc.perform(get("/api/profiles/{id}", sellerId))
 				.andExpect(status().isOk())
@@ -84,16 +89,16 @@ class Lab02ApiIntegrationTests {
 
 		mockMvc.perform(get("/api/profiles/search").param("tag", "ceramics"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.length()").value(1))
-				.andExpect(jsonPath("$[0].id").value(sellerId));
+				.andExpect(jsonPath("$.content.length()").value(1))
+				.andExpect(jsonPath("$.content[0].id").value(sellerId));
 		mockMvc.perform(get("/api/listings/search").param("tag", "drinkware"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.length()").value(1))
-				.andExpect(jsonPath("$[0].id").value(productId));
+				.andExpect(jsonPath("$.content.length()").value(1))
+				.andExpect(jsonPath("$.content[0].id").value(productId));
 		mockMvc.perform(get("/api/listings/by-owner/{ownerId}", sellerId))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.length()").value(1))
-				.andExpect(jsonPath("$[0].id").value(productId));
+				.andExpect(jsonPath("$.content.length()").value(1))
+				.andExpect(jsonPath("$.content[0].id").value(productId));
 	}
 
 	@Test
@@ -103,20 +108,28 @@ class Lab02ApiIntegrationTests {
 
 		mockMvc.perform(get("/api/profiles/search").param("tag", "CERAMICS"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.length()").value(1));
+				.andExpect(jsonPath("$.content.length()").value(1));
 		mockMvc.perform(get("/api/listings/search").param("tag", "DRINKWARE"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.length()").value(1));
+				.andExpect(jsonPath("$.content.length()").value(1));
 
 		mockMvc.perform(get("/api/profiles/search").param("tag", "ceramic"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$").isEmpty());
+				.andExpect(jsonPath("$.content").isEmpty())
+				.andExpect(jsonPath("$.totalElements").value(0))
+				.andExpect(jsonPath("$.totalPages").value(0))
+				.andExpect(jsonPath("$.first").value(true))
+				.andExpect(jsonPath("$.last").value(true));
 		mockMvc.perform(get("/api/listings/search").param("tag", "drink"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$").isEmpty());
+				.andExpect(jsonPath("$.content").isEmpty())
+				.andExpect(jsonPath("$.totalElements").value(0))
+				.andExpect(jsonPath("$.totalPages").value(0));
 		mockMvc.perform(get("/api/profiles/search").param("tag", "textiles"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$").isEmpty());
+				.andExpect(jsonPath("$.content").isEmpty())
+				.andExpect(jsonPath("$.totalElements").value(0))
+				.andExpect(jsonPath("$.totalPages").value(0));
 	}
 
 	@Test
@@ -124,7 +137,7 @@ class Lab02ApiIntegrationTests {
 		long sellerId = createClayStudio();
 
 		SellerProfileReplaceRequest replaceRequest = new SellerProfileReplaceRequest(
-				"Wood Works", "wood@example.test", "Hand-carved home goods", Set.of("wood", "home"));
+				"Wood Works", "wood@example.test", "Hand-carved home goods", List.of("wood", "home"));
 		mockMvc.perform(put("/api/profiles/{id}", sellerId)
 					.contentType(MediaType.APPLICATION_JSON)
 					.content(json(replaceRequest)))
@@ -134,11 +147,13 @@ class Lab02ApiIntegrationTests {
 				.andExpect(jsonPath("$.contactEmail").value("wood@example.test"))
 				.andExpect(jsonPath("$.shopDescription").value("Hand-carved home goods"));
 
-		SellerProfilePatchRequest patchRequest = new SellerProfilePatchRequest(
-				"Wood Works Collective", null, null, null);
+		// Lab 03 PATCH semantics: omitted fields remain unchanged (explicit null is rejected with 400).
+		String patchRequest = """
+				{"shopName":"Wood Works Collective"}
+				""";
 		mockMvc.perform(patch("/api/profiles/{id}", sellerId)
 					.contentType(MediaType.APPLICATION_JSON)
-					.content(json(patchRequest)))
+					.content(patchRequest))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.id").value(sellerId))
 				.andExpect(jsonPath("$.shopName").value("Wood Works Collective"))
@@ -150,7 +165,7 @@ class Lab02ApiIntegrationTests {
 	@Test
 	void profilePutRequiresCompleteStatePatchCanClearTagsAndEmailConflictsOnReplace() throws Exception {
 		long clayStudioId = createClayStudio();
-		long secondSellerId = createSeller("Textile Studio", "textile@example.test", "Woven home decor", Set.of("textiles"));
+		long secondSellerId = createSeller("Textile Studio", "textile@example.test", "Woven home decor", List.of("textiles"));
 
 		String incompleteReplaceRequest = """
 				{"shopName":"Incomplete Studio","contactEmail":"incomplete@example.test","shopDescription":"Missing tags"}
@@ -160,17 +175,18 @@ class Lab02ApiIntegrationTests {
 					.content(incompleteReplaceRequest))
 				.andExpect(status().isBadRequest());
 
-		SellerProfilePatchRequest clearTagsRequest = new SellerProfilePatchRequest(null, null, null, Set.of());
 		mockMvc.perform(patch("/api/profiles/{id}", clayStudioId)
 					.contentType(MediaType.APPLICATION_JSON)
-					.content(json(clearTagsRequest)))
+					.content("""
+							{"makerCategoryTags":[]}
+							"""))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.id").value(clayStudioId))
 				.andExpect(jsonPath("$.shopName").value("Clay Studio"))
 				.andExpect(jsonPath("$.makerCategoryTags").isEmpty());
 
 		SellerProfileReplaceRequest conflictingReplaceRequest = new SellerProfileReplaceRequest(
-				"Conflicting Studio", "TEXTILE@EXAMPLE.TEST", "Should not replace", Set.of("textiles"));
+				"Conflicting Studio", "TEXTILE@EXAMPLE.TEST", "Should not replace", List.of("textiles"));
 		mockMvc.perform(put("/api/profiles/{id}", clayStudioId)
 					.contentType(MediaType.APPLICATION_JSON)
 					.content(json(conflictingReplaceRequest)))
@@ -187,7 +203,7 @@ class Lab02ApiIntegrationTests {
 		long productId = createTeaMug(sellerId);
 
 		ProductReplaceRequest replaceRequest = new ProductReplaceRequest(
-				"Carved serving board", "Walnut serving board", Set.of("kitchen"), sellerId);
+				"Carved serving board", "Walnut serving board", List.of("kitchen"), sellerId);
 		mockMvc.perform(put("/api/listings/{id}", productId)
 					.contentType(MediaType.APPLICATION_JSON)
 					.content(json(replaceRequest)))
@@ -197,10 +213,13 @@ class Lab02ApiIntegrationTests {
 				.andExpect(jsonPath("$.description").value("Walnut serving board"))
 				.andExpect(jsonPath("$.ownerId").value(sellerId));
 
-		ProductPatchRequest patchRequest = new ProductPatchRequest(null, "Oiled walnut serving board", null, null);
+		// Lab 03 PATCH semantics: omitted fields remain unchanged (explicit null is rejected with 400).
+		String patchRequest = """
+				{"description":"Oiled walnut serving board"}
+				""";
 		mockMvc.perform(patch("/api/listings/{id}", productId)
 					.contentType(MediaType.APPLICATION_JSON)
-					.content(json(patchRequest)))
+					.content(patchRequest))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.id").value(productId))
 				.andExpect(jsonPath("$.productName").value("Carved serving board"))
@@ -212,7 +231,7 @@ class Lab02ApiIntegrationTests {
 	@Test
 	void invalidInputReturnsBadRequest() throws Exception {
 		SellerProfileCreateRequest invalidRequest = new SellerProfileCreateRequest(
-				"", "not-an-email", "", Set.of(""));
+				"", "not-an-email", "", List.of(""));
 
 		mockMvc.perform(post("/api/profiles")
 					.contentType(MediaType.APPLICATION_JSON)
@@ -232,7 +251,7 @@ class Lab02ApiIntegrationTests {
 	void duplicateContactEmailReturnsConflictCaseInsensitively() throws Exception {
 		createClayStudio();
 		SellerProfileCreateRequest duplicateRequest = new SellerProfileCreateRequest(
-				"Another Clay Studio", "CLAY@EXAMPLE.TEST", "Ceramic art", Set.of("ceramics"));
+				"Another Clay Studio", "CLAY@EXAMPLE.TEST", "Ceramic art", List.of("ceramics"));
 
 		mockMvc.perform(post("/api/profiles")
 					.contentType(MediaType.APPLICATION_JSON)
@@ -243,7 +262,7 @@ class Lab02ApiIntegrationTests {
 	@Test
 	void productCreationAndOwnerLookupReturnNotFoundForUnknownOwner() throws Exception {
 		ProductCreateRequest unknownOwnerProduct = new ProductCreateRequest(
-				"Orphan mug", "Has no seller", Set.of("drinkware"), 9_999L);
+				"Orphan mug", "Has no seller", List.of("drinkware"), 9_999L);
 
 		mockMvc.perform(post("/api/listings")
 					.contentType(MediaType.APPLICATION_JSON)
@@ -258,7 +277,7 @@ class Lab02ApiIntegrationTests {
 		long sellerId = createClayStudio();
 		long productId = createTeaMug(sellerId);
 		ProductReplaceRequest unknownOwnerReplaceRequest = new ProductReplaceRequest(
-				"Glazed tea mug", "Handmade blue stoneware mug", Set.of("drinkware"), 9_999L);
+				"Glazed tea mug", "Handmade blue stoneware mug", List.of("drinkware"), 9_999L);
 
 		mockMvc.perform(put("/api/listings/{id}", productId)
 					.contentType(MediaType.APPLICATION_JSON)
@@ -269,13 +288,15 @@ class Lab02ApiIntegrationTests {
 	@Test
 	void productPatchCanReassignAnExistingOwnerClearTagsAndRejectAnUnknownOwner() throws Exception {
 		long originalOwnerId = createClayStudio();
-		long newOwnerId = createSeller("Textile Studio", "textile@example.test", "Woven home decor", Set.of("textiles"));
+		long newOwnerId = createSeller("Textile Studio", "textile@example.test", "Woven home decor", List.of("textiles"));
 		long productId = createTeaMug(originalOwnerId);
 
-		ProductPatchRequest reassignAndClearTagsRequest = new ProductPatchRequest(null, null, Set.of(), newOwnerId);
+		String reassignAndClearTagsRequest = """
+				{"categoryTags":[],"ownerId":%d}
+				""".formatted(newOwnerId);
 		mockMvc.perform(patch("/api/listings/{id}", productId)
 					.contentType(MediaType.APPLICATION_JSON)
-					.content(json(reassignAndClearTagsRequest)))
+					.content(reassignAndClearTagsRequest))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.id").value(productId))
 				.andExpect(jsonPath("$.productName").value("Glazed tea mug"))
@@ -283,16 +304,18 @@ class Lab02ApiIntegrationTests {
 				.andExpect(jsonPath("$.ownerId").value(newOwnerId))
 				.andExpect(jsonPath("$.categoryTags").isEmpty());
 
-		ProductPatchRequest unknownOwnerRequest = new ProductPatchRequest(null, null, null, 9_999L);
+		String unknownOwnerRequest = """
+				{"ownerId":9999}
+				""";
 		mockMvc.perform(patch("/api/listings/{id}", productId)
 					.contentType(MediaType.APPLICATION_JSON)
-					.content(json(unknownOwnerRequest)))
+					.content(unknownOwnerRequest))
 				.andExpect(status().isNotFound());
 	}
 
 	private long createClayStudio() throws Exception {
 		SellerProfileCreateRequest request = new SellerProfileCreateRequest(
-				"Clay Studio", CLAY_EMAIL, "Makes ceramic kitchenware", Set.of("ceramics"));
+				"Clay Studio", CLAY_EMAIL, "Makes ceramic kitchenware", List.of("ceramics"));
 		MvcResult result = mockMvc.perform(post("/api/profiles")
 					.contentType(MediaType.APPLICATION_JSON)
 					.content(json(request)))
@@ -301,7 +324,7 @@ class Lab02ApiIntegrationTests {
 		return responseId(result);
 	}
 
-	private long createSeller(String shopName, String contactEmail, String shopDescription, Set<String> tags) throws Exception {
+	private long createSeller(String shopName, String contactEmail, String shopDescription, List<String> tags) throws Exception {
 		SellerProfileCreateRequest request = new SellerProfileCreateRequest(shopName, contactEmail, shopDescription, tags);
 		MvcResult result = mockMvc.perform(post("/api/profiles")
 					.contentType(MediaType.APPLICATION_JSON)
@@ -313,7 +336,7 @@ class Lab02ApiIntegrationTests {
 
 	private long createTeaMug(long ownerId) throws Exception {
 		ProductCreateRequest request = new ProductCreateRequest(
-				"Glazed tea mug", "Handmade blue stoneware mug", Set.of("drinkware"), ownerId);
+				"Glazed tea mug", "Handmade blue stoneware mug", List.of("drinkware"), ownerId);
 		MvcResult result = mockMvc.perform(post("/api/listings")
 					.contentType(MediaType.APPLICATION_JSON)
 					.content(json(request)))

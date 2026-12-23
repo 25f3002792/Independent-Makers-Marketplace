@@ -1,11 +1,15 @@
 package edu.sst.independentmakersmarketplace.controller;
 
 import edu.sst.independentmakersmarketplace.dto.SellerProfileCreateRequest;
+import edu.sst.independentmakersmarketplace.dto.SellerProfilePageResponse;
 import edu.sst.independentmakersmarketplace.dto.SellerProfilePatchRequest;
 import edu.sst.independentmakersmarketplace.dto.SellerProfileReplaceRequest;
 import edu.sst.independentmakersmarketplace.dto.SellerProfileResponse;
 import edu.sst.independentmakersmarketplace.service.SellerProfileService;
+import edu.sst.independentmakersmarketplace.validation.TrimmedSize;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import org.springframework.http.HttpStatus;
@@ -20,8 +24,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @RestController
 @Validated
@@ -41,8 +43,10 @@ public class SellerProfileController {
 	}
 
 	@GetMapping
-	public ResponseEntity<List<SellerProfileResponse>> findAll() {
-		return ResponseEntity.ok(sellerProfileService.findAll());
+	public ResponseEntity<SellerProfilePageResponse> findAll(
+			@RequestParam(defaultValue = "0") @Min(0) int page,
+			@RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+		return ResponseEntity.ok(sellerProfileService.findAll(page, size));
 	}
 
 	@GetMapping("/{id}")
@@ -63,7 +67,10 @@ public class SellerProfileController {
 	}
 
 	@GetMapping("/search")
-	public ResponseEntity<List<SellerProfileResponse>> searchByTag(@RequestParam @NotBlank String tag) {
-		return ResponseEntity.ok(sellerProfileService.searchByTag(tag));
+	public ResponseEntity<SellerProfilePageResponse> searchByTag(
+			@RequestParam @NotBlank @TrimmedSize(min = 1, max = 40) String tag,
+			@RequestParam(defaultValue = "0") @Min(0) int page,
+			@RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+		return ResponseEntity.ok(sellerProfileService.searchByTag(tag, page, size));
 	}
 }

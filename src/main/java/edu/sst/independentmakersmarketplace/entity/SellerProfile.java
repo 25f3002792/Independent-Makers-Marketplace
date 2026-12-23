@@ -11,14 +11,22 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Set;
 
 @Entity
-@Table(name = "seller_profiles")
+@Table(name = "seller_profiles", uniqueConstraints = @UniqueConstraint(
+		name = SellerProfile.NORMALIZED_EMAIL_CONSTRAINT,
+		columnNames = "normalized_email"))
 public class SellerProfile {
+
+	public static final String NORMALIZED_EMAIL_CONSTRAINT = "uk_seller_profiles_normalized_email";
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -27,8 +35,11 @@ public class SellerProfile {
 	@Column(name = "shop_name", nullable = false)
 	private String shopName;
 
-	@Column(name = "contact_email", nullable = false, unique = true)
+	@Column(name = "contact_email", nullable = false, length = 254)
 	private String contactEmail;
+
+	@Column(name = "normalized_email", nullable = false, length = 254)
+	private String normalizedEmail;
 
 	@Column(name = "shop_description", nullable = false, length = 2_000)
 	private String shopDescription;
@@ -63,6 +74,21 @@ public class SellerProfile {
 
 	public void setContactEmail(String contactEmail) {
 		this.contactEmail = contactEmail;
+		this.normalizedEmail = normalizeEmail(contactEmail);
+	}
+
+	public String getNormalizedEmail() {
+		return normalizedEmail;
+	}
+
+	@PrePersist
+	@PreUpdate
+	void syncNormalizedEmail() {
+		this.normalizedEmail = normalizeEmail(this.contactEmail);
+	}
+
+	public static String normalizeEmail(String email) {
+		return email == null ? null : email.strip().toLowerCase(Locale.ROOT);
 	}
 
 	public String getShopDescription() {

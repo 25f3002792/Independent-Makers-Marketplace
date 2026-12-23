@@ -1,6 +1,12 @@
 HELP.md
 target/
 data/
+.env
+.env.*
+!.env.example
+*.dump
+*.sql.dump
+*.bak
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/

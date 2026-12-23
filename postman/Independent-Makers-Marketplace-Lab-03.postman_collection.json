@@ -1,14 +1,14 @@
 {
   "info": {
     "_postman_id": "c046b2f9-9177-4728-8c5f-bd8d0742cce4",
-    "name": "Independent Makers Marketplace - Lab 02",
-    "description": "SellerProfile and Product API requests for SST Spring Boot Lab 02. Run the sample create requests first; they save profileId and productId collection variables.",
+    "name": "Independent Makers Marketplace - Lab 03",
+    "description": "SellerProfile and Product API requests for SST Spring Boot Lab 03 (validation, pagination, PostgreSQL, and centralized ErrorResponse handling). Run the sample create requests first; they save profileId and productId collection variables.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:8080"
+      "value": "http://localhost:8081"
     },
     {
       "key": "profileId",
@@ -49,7 +49,7 @@
         },
         {
           "name": "List seller profiles (200)",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/profiles" }
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/profiles?page=0&size=10" }
         },
         {
           "name": "Find seller profile by ID (200)",
@@ -78,7 +78,7 @@
         },
         {
           "name": "Search seller profiles by tag (200)",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/profiles/search?tag=CERAMICS" }
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/profiles/search?tag=CERAMICS&page=0&size=10" }
         },
         {
           "name": "Invalid seller profile (400)",
@@ -101,6 +101,33 @@
         {
           "name": "Unknown seller profile (404)",
           "request": { "method": "GET", "url": "{{baseUrl}}/api/profiles/999999" }
+        },
+        {
+          "name": "Patch explicit null shopName (400 ErrorResponse)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"shopName\": null\n}" },
+            "url": "{{baseUrl}}/api/profiles/{{profileId}}"
+          }
+        },
+        {
+          "name": "Malformed JSON body (400 ErrorResponse)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{bad-json" },
+            "url": "{{baseUrl}}/api/profiles"
+          }
+        },
+        {
+          "name": "Unsupported media type (415 ErrorResponse)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "text/plain" }],
+            "body": { "mode": "raw", "raw": "plain text" },
+            "url": "{{baseUrl}}/api/profiles"
+          }
         }
       ]
     },
@@ -133,7 +160,7 @@
         },
         {
           "name": "List product listings (200)",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/listings" }
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/listings?page=0&size=10" }
         },
         {
           "name": "Find product listing by ID (200)",
@@ -162,11 +189,11 @@
         },
         {
           "name": "Search listings by tag (200)",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/listings/search?tag=DRINKWARE" }
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/listings/search?tag=DRINKWARE&page=0&size=10" }
         },
         {
           "name": "Find listings by existing owner (200)",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/listings/by-owner/{{profileId}}" }
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/listings/by-owner/{{profileId}}?page=0&size=10" }
         },
         {
           "name": "Create product with unknown owner (404)",
@@ -179,7 +206,7 @@
         },
         {
           "name": "Find listings by unknown owner (404)",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/listings/by-owner/999999" }
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/listings/by-owner/999999?page=0&size=10" }
         },
         {
           "name": "Unknown product listing (404)",
